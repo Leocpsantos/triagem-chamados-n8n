@@ -1,0 +1,421 @@
+{
+  "name": "01 - Triagem de chamados de patrimônio (IA)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Chamado de Patrimônio",
+        "formDescription": "Peça conserto, transferência, baixa ou compra de um bem. A IA classifica o pedido na hora.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Seu nome",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Setor",
+              "requiredField": true,
+              "placeholder": "Ex.: Financeiro"
+            },
+            {
+              "fieldLabel": "Plaqueta do bem",
+              "placeholder": "Opcional. Ex.: 000123"
+            },
+            {
+              "fieldLabel": "Descreva o pedido",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Formulário de chamado",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0001"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triagem",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "API (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0002"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nome",
+              "name": "nome",
+              "value": "={{ $('Formulário de chamado').isExecuted ? $json['Seu nome'] : $json.body.nome }}",
+              "type": "string"
+            },
+            {
+              "id": "setor_informado",
+              "name": "setor_informado",
+              "value": "={{ $('Formulário de chamado').isExecuted ? $json['Setor'] : $json.body.setor }}",
+              "type": "string"
+            },
+            {
+              "id": "plaqueta_informada",
+              "name": "plaqueta_informada",
+              "value": "={{ ($('Formulário de chamado').isExecuted ? $json['Plaqueta do bem'] : $json.body.plaqueta) || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "descricao",
+              "name": "descricao",
+              "value": "={{ $('Formulário de chamado').isExecuted ? $json['Descreva o pedido'] : $json.body.descricao }}",
+              "type": "string"
+            },
+            {
+              "id": "origem",
+              "name": "origem",
+              "value": "={{ $('Formulário de chamado').isExecuted ? 'formulario' : 'api' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Normalizar entrada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você faz a triagem de chamados do setor de Patrimônio de uma empresa.\nClassifique o chamado abaixo.\n\nRegras:\n- tipo: manutencao (conserto, defeito), transferencia (mudar o bem de setor/unidade),\n  baixa (descartar, doar, vender um bem), extravio (bem sumido ou furtado),\n  compra (pedido de bem novo), outro (qualquer outra coisa).\n- urgencia: alta se parar o trabalho de alguém, envolver segurança, veículo parado ou furto;\n  media se atrapalhar mas houver alternativa; baixa se puder esperar.\n- setor: o setor de quem pediu, com nome padronizado (ex.: \"rh\" -> \"Recursos Humanos\", \"ti\" -> \"Tecnologia da Informação\").\n- plaqueta: o número de patrimônio com 6 dígitos (complete com zeros à esquerda); null se não houver.\n- resumo: uma frase curta em português.\n\nChamado:\nNome: {{ $json.nome }}\nSetor informado: {{ $json.setor_informado }}\nPlaqueta informada: {{ $json.plaqueta_informada || \"não informada\" }}\nDescrição: {{ $json.descricao }}",
+        "hasOutputParser": true
+      },
+      "name": "Classificar com IA",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"tipo\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"manutencao\",\n        \"transferencia\",\n        \"baixa\",\n        \"extravio\",\n        \"compra\",\n        \"outro\"\n      ]\n    },\n    \"urgencia\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"baixa\",\n        \"media\",\n        \"alta\"\n      ]\n    },\n    \"setor\": {\n      \"type\": \"string\",\n      \"description\": \"Setor normalizado, ex.: Financeiro, Recursos Humanos\"\n    },\n    \"plaqueta\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"description\": \"Número da plaqueta com 6 dígitos, ou null\"\n    },\n    \"resumo\": {\n      \"type\": \"string\",\n      \"description\": \"Resumo do pedido em uma frase\"\n    }\n  },\n  \"required\": [\n    \"tipo\",\n    \"urgencia\",\n    \"setor\",\n    \"plaqueta\",\n    \"resumo\"\n  ]\n}"
+      },
+      "name": "Formato da resposta",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        620,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nome",
+              "name": "nome",
+              "value": "={{ $('Normalizar entrada').item.json.nome }}",
+              "type": "string"
+            },
+            {
+              "id": "setor_informado",
+              "name": "setor_informado",
+              "value": "={{ $('Normalizar entrada').item.json.setor_informado }}",
+              "type": "string"
+            },
+            {
+              "id": "plaqueta_informada",
+              "name": "plaqueta_informada",
+              "value": "={{ $('Normalizar entrada').item.json.plaqueta_informada }}",
+              "type": "string"
+            },
+            {
+              "id": "descricao",
+              "name": "descricao",
+              "value": "={{ $('Normalizar entrada').item.json.descricao }}",
+              "type": "string"
+            },
+            {
+              "id": "origem",
+              "name": "origem",
+              "value": "={{ $('Normalizar entrada').item.json.origem }}",
+              "type": "string"
+            },
+            {
+              "id": "tipo",
+              "name": "tipo",
+              "value": "={{ $json.output.tipo ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "urgencia",
+              "name": "urgencia",
+              "value": "={{ $json.output.urgencia ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "setor",
+              "name": "setor",
+              "value": "={{ $json.output.setor ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "plaqueta",
+              "name": "plaqueta",
+              "value": "={{ $json.output.plaqueta ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "resumo",
+              "name": "resumo",
+              "value": "={{ $json.output.resumo ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Montar registro",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        840,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "chamados"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Salvar em chamados",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1060,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "origem",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $('Montar registro').item.json.origem }}",
+              "rightValue": "formulario"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Veio do formulário?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Chamado registrado",
+        "completionMessage": "={{ 'Tipo: ' + $('Montar registro').item.json.tipo + ' | Urgência: ' + $('Montar registro').item.json.urgencia + ' | Setor: ' + $('Montar registro').item.json.setor + '\\n' + $('Montar registro').item.json.resumo }}",
+        "options": {}
+      },
+      "name": "Mostrar resultado",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        0
+      ],
+      "webhookId": "b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0003"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Montar registro').item.json) }}",
+        "options": {}
+      },
+      "name": "Responder API",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1500,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Formulário de chamado": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API (webhook)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar entrada": {
+      "main": [
+        [
+          {
+            "node": "Classificar com IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classificar com IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato da resposta": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classificar com IA",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classificar com IA": {
+      "main": [
+        [
+          {
+            "node": "Montar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar registro": {
+      "main": [
+        [
+          {
+            "node": "Salvar em chamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar em chamados": {
+      "main": [
+        [
+          {
+            "node": "Veio do formulário?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Veio do formulário?": {
+      "main": [
+        [
+          {
+            "node": "Mostrar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

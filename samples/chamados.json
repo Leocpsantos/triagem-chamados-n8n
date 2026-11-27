@@ -1,0 +1,17 @@
+[
+  {"nome": "Mariana Costa", "setor": "financeiro", "plaqueta": "1234", "descricao": "O notebook não liga desde ontem, já testei outro carregador. Estou sem conseguir fechar o caixa do mês."},
+  {"nome": "José Almeida", "setor": "logística", "plaqueta": "000871", "descricao": "A Strada da entrega está com barulho forte no freio, parei o carro no pátio por segurança."},
+  {"nome": "Patrícia Lima", "setor": "rh", "plaqueta": "", "descricao": "Vamos contratar 3 pessoas em janeiro e precisamos de 3 mesas e 3 cadeiras novas."},
+  {"nome": "Carlos Souza", "setor": "TI", "plaqueta": "002210", "descricao": "Levar o switch 24 portas da matriz para a filial de Adamantina, vai substituir o de lá."},
+  {"nome": "Fernanda Rocha", "setor": "Comercial", "plaqueta": "001502", "descricao": "Sumiu o smartphone corporativo da mesa depois da feira em Presidente Prudente. Já fiz boletim de ocorrência."},
+  {"nome": "Roberto Dias", "setor": "almoxarifado", "plaqueta": "000330", "descricao": "Monitor antigo, tela amarelada e com listras. Já foi trocado, pode dar baixa e descartar."},
+  {"nome": "Aline Martins", "setor": "Diretoria", "plaqueta": "000045", "descricao": "Ar-condicionado da sala de reunião pingando água no chão, dá pra usar mas molha o carpete."},
+  {"nome": "Lucas Pereira", "setor": "produção", "plaqueta": "001877", "descricao": "Compressor de ar desarmando toda hora, a linha 2 está parada esperando."},
+  {"nome": "Juliana Ferreira", "setor": "jurídico", "plaqueta": "", "descricao": "Cadeira com o pistão baixando sozinho. Não é urgente."},
+  {"nome": "Marcos Oliveira", "setor": "manutenção", "plaqueta": "000912", "descricao": "Furadeira de bancada sem uso há dois anos, ainda funciona. A escola técnica da cidade pediu doação."},
+  {"nome": "Beatriz Gomes", "setor": "compras", "plaqueta": "", "descricao": "Preciso saber qual o procedimento para cadastrar a nota fiscal de um bem recebido hoje."},
+  {"nome": "Rafael Santos", "setor": "Administrativo", "plaqueta": "1999", "descricao": "Transferir a impressora multifuncional do 2º andar para a recepção da matriz."},
+  {"nome": "Camila Ribeiro", "setor": "financeiro", "plaqueta": "000760", "descricao": "Câmera de segurança do estacionamento está desligada desde o temporal de sábado."},
+  {"nome": "Eduardo Nunes", "setor": "logística", "plaqueta": "000655", "descricao": "Paleteira com vazamento de óleo, temos outra para usar enquanto isso."},
+  {"nome": "Tatiane Moreira", "setor": "RH", "plaqueta": "", "descricao": "Não achei a plaqueta do armário de aço que veio da filial de Londrina. Ele está aqui mas sem identificação."}
+]

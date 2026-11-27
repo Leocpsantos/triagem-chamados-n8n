@@ -1,0 +1,137 @@
+{
+  "name": "00 - Setup: criar tabelas",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Executar uma vez",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "chamados",
+        "columns": {
+          "column": [
+            {
+              "name": "nome",
+              "type": "string"
+            },
+            {
+              "name": "setor_informado",
+              "type": "string"
+            },
+            {
+              "name": "plaqueta_informada",
+              "type": "string"
+            },
+            {
+              "name": "descricao",
+              "type": "string"
+            },
+            {
+              "name": "origem",
+              "type": "string"
+            },
+            {
+              "name": "tipo",
+              "type": "string"
+            },
+            {
+              "name": "urgencia",
+              "type": "string"
+            },
+            {
+              "name": "setor",
+              "type": "string"
+            },
+            {
+              "name": "plaqueta",
+              "type": "string"
+            },
+            {
+              "name": "resumo",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "name": "Criar tabela chamados",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "relatorios",
+        "columns": {
+          "column": [
+            {
+              "name": "data",
+              "type": "string"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            },
+            {
+              "name": "relatorio",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "name": "Criar tabela relatorios",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Executar uma vez": {
+      "main": [
+        [
+          {
+            "node": "Criar tabela chamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar tabela chamados": {
+      "main": [
+        [
+          {
+            "node": "Criar tabela relatorios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

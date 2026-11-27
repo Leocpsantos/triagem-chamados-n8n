@@ -1,0 +1,220 @@
+{
+  "name": "02 - Relatório diário de chamados (IA)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "name": "Todo dia às 18h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Rodar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "chamados"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "name": "Ler chamados",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        100
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keeps only today's requests (America/Sao_Paulo) and counts them by type and urgency.\nconst hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });\nconst doDia = $input.all().map(i => i.json).filter(r =>\n  new Date(r.createdAt).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) === hoje);\n\nconst contar = (campo) => doDia.reduce((acc, r) => {\n  acc[r[campo]] = (acc[r[campo]] || 0) + 1;\n  return acc;\n}, {});\n\nreturn [{\n  json: {\n    data: hoje,\n    total: doDia.length,\n    por_tipo: contar('tipo'),\n    por_urgencia: contar('urgencia'),\n    altas: doDia.filter(r => r.urgencia === 'alta')\n                .map(r => ({ plaqueta: r.plaqueta, setor: r.setor, resumo: r.resumo })),\n  },\n}];"
+      },
+      "name": "Resumir o dia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é o assistente do setor de Patrimônio. Escreva o relatório do dia\nem português, com no máximo 150 palavras, para o gestor ler em 1 minuto.\nComece pelos chamados de urgência alta. Cite plaquetas quando houver.\nNão invente nada além dos dados.\n\nDados de hoje ({{ $json.data }}):\nTotal de chamados: {{ $json.total }}\nPor tipo: {{ JSON.stringify($json.por_tipo) }}\nPor urgência: {{ JSON.stringify($json.por_urgencia) }}\nChamados de urgência alta: {{ JSON.stringify($json.altas) }}"
+      },
+      "name": "Escrever relatório",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        680,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "relatorios"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $('Resumir o dia').item.json.data }}",
+            "total": "={{ $('Resumir o dia').item.json.total }}",
+            "relatorio": "={{ $json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "data",
+              "displayName": "data",
+              "type": "string",
+              "display": true,
+              "defaultMatch": false,
+              "required": false
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "type": "number",
+              "display": true,
+              "defaultMatch": false,
+              "required": false
+            },
+            {
+              "id": "relatorio",
+              "displayName": "relatorio",
+              "type": "string",
+              "display": true,
+              "defaultMatch": false,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Salvar relatório",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Todo dia às 18h": {
+      "main": [
+        [
+          {
+            "node": "Ler chamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rodar agora": {
+      "main": [
+        [
+          {
+            "node": "Ler chamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler chamados": {
+      "main": [
+        [
+          {
+            "node": "Resumir o dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumir o dia": {
+      "main": [
+        [
+          {
+            "node": "Escrever relatório",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Escrever relatório",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escrever relatório": {
+      "main": [
+        [
+          {
+            "node": "Salvar relatório",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}
