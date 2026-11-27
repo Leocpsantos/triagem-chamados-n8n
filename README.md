@@ -30,7 +30,7 @@ Runs every day at 6 p.m., or by hand. It reads today's requests, counts them by 
 
 **Workflow 00: setup** creates the two Data Tables.
 
-## Real results
+## Results from a real run (fictional requests)
 
 I sent the 15 sample requests in [samples/chamados.json](samples/chamados.json) to the webhook. All 15 were classified. The full output is in [samples/results.csv](samples/results.csv). Some examples:
 
