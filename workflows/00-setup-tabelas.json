@@ -13,6 +13,22 @@
     },
     {
       "parameters": {
+        "httpMethod": "POST",
+        "path": "setup-tabelas",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "Ou chamar por URL",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0004"
+    },
+    {
+      "parameters": {
         "resource": "table",
         "operation": "create",
         "tableName": "chamados",
@@ -109,6 +125,17 @@
   ],
   "connections": {
     "Executar uma vez": {
+      "main": [
+        [
+          {
+            "node": "Criar tabela chamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ou chamar por URL": {
       "main": [
         [
           {

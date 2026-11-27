@@ -31,6 +31,22 @@
     },
     {
       "parameters": {
+        "httpMethod": "POST",
+        "path": "relatorio-diario",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "Ou chamar por URL",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0005"
+    },
+    {
+      "parameters": {
         "resource": "row",
         "operation": "get",
         "dataTableId": {
@@ -73,11 +89,14 @@
       "position": [
         680,
         100
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-3.5-flash-lite",
         "options": {
           "temperature": 0.3
         }
@@ -158,6 +177,17 @@
       ]
     },
     "Rodar agora": {
+      "main": [
+        [
+          {
+            "node": "Ler chamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ou chamar por URL": {
       "main": [
         [
           {

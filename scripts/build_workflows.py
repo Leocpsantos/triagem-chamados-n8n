@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 
 OUT = Path(os.getenv("N8N_WORKFLOWS_OUT", Path(__file__).resolve().parent.parent / "workflows"))
-GEMINI_MODEL = "models/gemini-2.5-flash"
+GEMINI_MODEL = "models/gemini-3.5-flash-lite"
 # The credential id only exists in your local n8n. Committed files never carry it:
 # set N8N_GEMINI_CRED_ID only when building a copy to import locally.
 GEMINI_CRED_ID = os.getenv("N8N_GEMINI_CRED_ID")
@@ -89,6 +89,9 @@ def setup_workflow():
         "name": "00 - Setup: criar tabelas",
         "nodes": [
             node("Executar uma vez", "n8n-nodes-base.manualTrigger", 1, [0, 0], {}),
+            node("Ou chamar por URL", "n8n-nodes-base.webhook", 2, [0, 200], {
+                "httpMethod": "POST", "path": "setup-tabelas", "responseMode": "lastNode", "options": {},
+            }, webhookId="b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0004"),
             node("Criar tabela chamados", "n8n-nodes-base.dataTable", 1.1, [220, 0], {
                 "resource": "table", "operation": "create", "tableName": "chamados",
                 "columns": {"column": [{"name": c, "type": "string"} for c in cols_chamados]},
@@ -103,6 +106,7 @@ def setup_workflow():
         ],
         "connections": {
             "Executar uma vez": {"main": [[{"node": "Criar tabela chamados", "type": "main", "index": 0}]]},
+            "Ou chamar por URL": {"main": [[{"node": "Criar tabela chamados", "type": "main", "index": 0}]]},
             "Criar tabela chamados": {"main": [[{"node": "Criar tabela relatorios", "type": "main", "index": 0}]]},
         },
         "settings": {"executionOrder": "v1"},
@@ -145,7 +149,7 @@ def triage_workflow():
             }),
             node("Classificar com IA", "@n8n/n8n-nodes-langchain.chainLlm", 1.5, [480, 100], {
                 "promptType": "define", "text": "=" + TRIAGE_PROMPT, "hasOutputParser": True,
-            }),
+            }, retryOnFail=True, maxTries=3, waitBetweenTries=5000),
             gemini("Gemini", [440, 320], 0),
             node("Formato da resposta", "@n8n/n8n-nodes-langchain.outputParserStructured", 1.2, [620, 320], {
                 "schemaType": "manual", "inputSchema": json.dumps(TRIAGE_SCHEMA, ensure_ascii=False, indent=2),
@@ -231,6 +235,9 @@ def report_workflow():
                 "rule": {"interval": [{"triggerAtHour": 18}]},
             }),
             node("Rodar agora", "n8n-nodes-base.manualTrigger", 1, [0, 200], {}),
+            node("Ou chamar por URL", "n8n-nodes-base.webhook", 2, [0, 400], {
+                "httpMethod": "POST", "path": "relatorio-diario", "responseMode": "lastNode", "options": {},
+            }, webhookId="b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0005"),
             node("Ler chamados", "n8n-nodes-base.dataTable", 1.1, [240, 100], {
                 "resource": "row", "operation": "get", "dataTableId": table("chamados"),
                 "returnAll": True, "options": {},
@@ -238,7 +245,7 @@ def report_workflow():
             node("Resumir o dia", "n8n-nodes-base.code", 2, [460, 100], {"jsCode": AGGREGATE_JS}),
             node("Escrever relatório", "@n8n/n8n-nodes-langchain.chainLlm", 1.5, [680, 100], {
                 "promptType": "define", "text": "=" + REPORT_PROMPT,
-            }),
+            }, retryOnFail=True, maxTries=3, waitBetweenTries=5000),
             gemini("Gemini", [680, 320], 0.3),
             node("Salvar relatório", "n8n-nodes-base.dataTable", 1.1, [900, 100], {
                 "resource": "row", "operation": "insert", "dataTableId": table("relatorios"),
@@ -262,6 +269,7 @@ def report_workflow():
         "connections": {
             "Todo dia às 18h": {"main": [[{"node": "Ler chamados", "type": "main", "index": 0}]]},
             "Rodar agora": {"main": [[{"node": "Ler chamados", "type": "main", "index": 0}]]},
+            "Ou chamar por URL": {"main": [[{"node": "Ler chamados", "type": "main", "index": 0}]]},
             "Ler chamados": {"main": [[{"node": "Resumir o dia", "type": "main", "index": 0}]]},
             "Resumir o dia": {"main": [[{"node": "Escrever relatório", "type": "main", "index": 0}]]},
             "Gemini": {"ai_languageModel": [[{"node": "Escrever relatório", "type": "ai_languageModel", "index": 0}]]},
