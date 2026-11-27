@@ -1,5 +1,7 @@
 # Asset Request Triage with n8n and AI
 
+[![tests](https://github.com/Leocpsantos/triagem-chamados-n8n/actions/workflows/tests.yml/badge.svg)](https://github.com/Leocpsantos/triagem-chamados-n8n/actions/workflows/tests.yml)
+
 An n8n automation that triages asset requests (repairs, transfers, write-offs, losses, purchases) with Google Gemini, stores them in an n8n Data Table, and writes a short daily report for the manager.
 
 I spent years as an asset manager (Gerente de Patrimônio) reading these requests by hand. They arrive as free text, the asset tag is often typed wrong or missing, and nobody marks what is urgent. This workflow does that first reading automatically.
