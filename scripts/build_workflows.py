@@ -139,10 +139,10 @@ def triage_workflow():
                 "formTitle": "Chamado de Patrimônio",
                 "formDescription": "Peça conserto, transferência, baixa ou compra de um bem. A IA classifica o pedido na hora.",
                 "formFields": {"values": form_fields},
-                "options": {"appendAttribution": False},
+                "options": {"appendAttribution": False, "buttonLabel": "Enviar chamado"},
             }, webhookId="b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0001"),
             node("API (webhook)", "n8n-nodes-base.webhook", 2, [0, 220], {
-                "httpMethod": "POST", "path": "triagem", "responseMode": "responseNode", "options": {},
+                "httpMethod": "POST", "path": "triagem", "responseMode": "lastNode", "options": {},
             }, webhookId="b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0002"),
             node("Normalizar entrada", "n8n-nodes-base.set", 3.4, [240, 100], {
                 "assignments": {"assignments": normalize}, "options": {},
@@ -181,9 +181,10 @@ def triage_workflow():
                                      "'\\n' + $('Montar registro').item.json.resumo }}",
                 "options": {},
             }, webhookId="b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0003"),
-            node("Responder API", "n8n-nodes-base.respondToWebhook", 1.1, [1500, 220], {
-                "respondWith": "json",
-                "responseBody": "={{ JSON.stringify($('Montar registro').item.json) }}",
+            node("Resposta da API", "n8n-nodes-base.set", 3.4, [1500, 220], {
+                "assignments": {"assignments": [assign(k, f"={{{{ $('Montar registro').item.json.{k} }}}}") for k in
+                                                ["nome", "setor_informado", "plaqueta_informada", "descricao", "origem",
+                                                 "tipo", "urgencia", "setor", "plaqueta", "resumo"]]},
                 "options": {},
             }),
         ],
@@ -198,7 +199,7 @@ def triage_workflow():
             "Salvar em chamados": {"main": [[{"node": "Veio do formulário?", "type": "main", "index": 0}]]},
             "Veio do formulário?": {"main": [
                 [{"node": "Mostrar resultado", "type": "main", "index": 0}],
-                [{"node": "Responder API", "type": "main", "index": 0}],
+                [{"node": "Resposta da API", "type": "main", "index": 0}],
             ]},
         },
         "settings": {"executionOrder": "v1"},
@@ -238,16 +239,16 @@ def report_workflow():
             node("Ou chamar por URL", "n8n-nodes-base.webhook", 2, [0, 400], {
                 "httpMethod": "POST", "path": "relatorio-diario", "responseMode": "lastNode", "options": {},
             }, webhookId="b3c1f0de-5a51-4d2e-9a77-0c1a7f0a0005"),
-            node("Ler chamados", "n8n-nodes-base.dataTable", 1.1, [240, 100], {
+            node("Ler chamados", "n8n-nodes-base.dataTable", 1.1, [300, 200], {
                 "resource": "row", "operation": "get", "dataTableId": table("chamados"),
                 "returnAll": True, "options": {},
             }, alwaysOutputData=True),
-            node("Resumir o dia", "n8n-nodes-base.code", 2, [460, 100], {"jsCode": AGGREGATE_JS}),
-            node("Escrever relatório", "@n8n/n8n-nodes-langchain.chainLlm", 1.5, [680, 100], {
+            node("Resumir o dia", "n8n-nodes-base.code", 2, [540, 200], {"jsCode": AGGREGATE_JS}),
+            node("Escrever relatório", "@n8n/n8n-nodes-langchain.chainLlm", 1.5, [780, 200], {
                 "promptType": "define", "text": "=" + REPORT_PROMPT,
             }, retryOnFail=True, maxTries=3, waitBetweenTries=5000),
-            gemini("Gemini", [680, 320], 0.3),
-            node("Salvar relatório", "n8n-nodes-base.dataTable", 1.1, [900, 100], {
+            gemini("Gemini", [780, 420], 0.3),
+            node("Salvar relatório", "n8n-nodes-base.dataTable", 1.1, [1100, 200], {
                 "resource": "row", "operation": "insert", "dataTableId": table("relatorios"),
                 "columns": {
                     "mappingMode": "defineBelow",

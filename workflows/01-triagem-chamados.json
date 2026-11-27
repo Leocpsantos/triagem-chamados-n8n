@@ -28,7 +28,8 @@
           ]
         },
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "buttonLabel": "Enviar chamado"
         }
       },
       "name": "Formulário de chamado",
@@ -44,7 +45,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "triagem",
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {}
       },
       "name": "API (webhook)",
@@ -297,13 +298,75 @@
     },
     {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ JSON.stringify($('Montar registro').item.json) }}",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nome",
+              "name": "nome",
+              "value": "={{ $('Montar registro').item.json.nome }}",
+              "type": "string"
+            },
+            {
+              "id": "setor_informado",
+              "name": "setor_informado",
+              "value": "={{ $('Montar registro').item.json.setor_informado }}",
+              "type": "string"
+            },
+            {
+              "id": "plaqueta_informada",
+              "name": "plaqueta_informada",
+              "value": "={{ $('Montar registro').item.json.plaqueta_informada }}",
+              "type": "string"
+            },
+            {
+              "id": "descricao",
+              "name": "descricao",
+              "value": "={{ $('Montar registro').item.json.descricao }}",
+              "type": "string"
+            },
+            {
+              "id": "origem",
+              "name": "origem",
+              "value": "={{ $('Montar registro').item.json.origem }}",
+              "type": "string"
+            },
+            {
+              "id": "tipo",
+              "name": "tipo",
+              "value": "={{ $('Montar registro').item.json.tipo }}",
+              "type": "string"
+            },
+            {
+              "id": "urgencia",
+              "name": "urgencia",
+              "value": "={{ $('Montar registro').item.json.urgencia }}",
+              "type": "string"
+            },
+            {
+              "id": "setor",
+              "name": "setor",
+              "value": "={{ $('Montar registro').item.json.setor }}",
+              "type": "string"
+            },
+            {
+              "id": "plaqueta",
+              "name": "plaqueta",
+              "value": "={{ $('Montar registro').item.json.plaqueta }}",
+              "type": "string"
+            },
+            {
+              "id": "resumo",
+              "name": "resumo",
+              "value": "={{ $('Montar registro').item.json.resumo }}",
+              "type": "string"
+            }
+          ]
+        },
         "options": {}
       },
-      "name": "Responder API",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "name": "Resposta da API",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         1500,
         220
@@ -410,7 +473,7 @@
         ],
         [
           {
-            "node": "Responder API",
+            "node": "Resposta da API",
             "type": "main",
             "index": 0
           }

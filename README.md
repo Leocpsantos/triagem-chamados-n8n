@@ -4,7 +4,7 @@ An n8n automation that triages asset requests (repairs, transfers, write-offs, l
 
 I spent years as an asset manager (Gerente de Patrimônio) reading these requests by hand. They arrive as free text, the asset tag is often typed wrong or missing, and nobody marks what is urgent. This workflow does that first reading automatically.
 
-![Triage workflow](assets/workflow-triagem.png)
+![Triage workflow](assets/workflow-triagem.jpg)
 
 ## The problem
 
@@ -19,8 +19,14 @@ Requests come in as free text: "the Strada's brakes are making a loud noise, I p
 4. Saves the request and its classification in the `chamados` Data Table.
 5. Replies on the form's confirmation page, or with JSON to the webhook caller.
 
+| The form | The answer, a few seconds later |
+|---|---|
+| ![Form](assets/formulario.jpg) | ![Result](assets/formulario-resultado.jpg) |
+
 **Workflow 02: daily report** ([workflows/02-relatorio-diario.json](workflows/02-relatorio-diario.json))
 Runs every day at 6 p.m., or by hand. It reads today's requests, counts them by type and urgency in a Code node (JavaScript), and asks Gemini for a report of up to 150 words that starts with the urgent items. The report is saved in the `relatorios` table. [See a real example](samples/relatorio-exemplo.md).
+
+![Daily report workflow](assets/workflow-relatorio.jpg)
 
 **Workflow 00: setup** creates the two Data Tables.
 
@@ -37,7 +43,9 @@ I sent the 15 sample requests in [samples/chamados.json](samples/chamados.json) 
 | "old drill press unused for two years, the technical school asked for it" | baixa | baixa | 000912 |
 | "how do I register the invoice for an asset received today?" | outro | baixa | – |
 
-![Results](assets/resultados.png)
+The `chamados` Data Table in n8n after the run:
+
+![Results](assets/resultados.jpg)
 
 ## Stack
 
